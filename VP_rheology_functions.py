@@ -218,6 +218,8 @@ def ellip(data={}, rheo={}, rheo_n = '', rot=False):
         press0 = press0_d
         rheo['press0'] = press0
 
+    ZMAX = SEAICE_zetaMaxFac * press0
+
     recip_e2 = 1./(e*e)
     recip_efr2 = 1./(efr*efr)
     e2_recip_efr4 = e**2/(efr**4)
@@ -1204,7 +1206,7 @@ def compute_tests(data={}):
 
 def plot_stress(data={}):
 
-    fig1=plt.figure('stress states')
+    fig1=plt.figure('stress states (normalized)')
     ax = fig1.gca()
     plt.grid()
     plt.axis('equal')
@@ -1216,6 +1218,23 @@ def plot_stress(data={}):
 
     ax.legend(markerscale=5)
     ax.set_xlim([-1.2,0.2])
+
+    return None
+
+def plot_stress_nonorm(data={}):
+
+    fig1=plt.figure('stress states (unnormalized)')
+    ax = fig1.gca()
+    plt.grid()
+    plt.axis('equal')
+    ax.set_ylabel('Sigma II (unnormalized)')
+    ax.set_xlabel('Sigma I (unnormalized)')
+
+    for rheo_n in data['rheos']:
+        plot_inv_nonorm(data=data, rheo_n=rheo_n, ax=ax, arrows=True)
+
+    ax.legend(markerscale=5)
+    # ax.set_xlim([-1.2,0.2])
 
     return None
 
@@ -1263,23 +1282,88 @@ def plot_inv(data={}, rheo_n='', opt=None, arrows=False, ax=None, carg=None):
         elli=Ellipse(xy=((-f+t)/2.,0), width=(f+t)/e, height=(f+t), angle=-90,edgecolor='b', fc='None', lw=0.5)
         ax.add_patch(elli)
 
-    if data[rheo_n]['rheo_t'] in ['mceG','ell']:
-        if data[rheo_n]['rheo_t'] == 'mceG' : c = '-b'
-        if data[rheo_n]['rheo_t'] == 'ell'  :
-            if data[rheo_n]['e'] == data[rheo_n]['efr']:
-                c = '-r'
-            else:
-                c = '-b'
+    # if data[rheo_n]['rheo_t'] in ['mceG','ell']:
+    #     if data[rheo_n]['rheo_t'] == 'mceG' : c = '-b'
+    #     if data[rheo_n]['rheo_t'] == 'ell'  :
+    #         if data[rheo_n]['e'] == data[rheo_n]['efr']:
+    #             c = '-r'
+    #         else:
+    #             c = '-b'
+    #     qpfac=10
+    #     sI = np.array(sigI[::qpfac,::qpfac])
+    #     sII = fac*np.array(sigII[::qpfac,::qpfac])
+    #     kt = data[rheo_n]['kt']
+    #     cx = -0.5 * (1 - kt) * np.ones(np.shape(sI))
+    #     cy = 0 * np.ones(np.shape(sI))
+    #     xs = np.stack((cx.flatten(),sI.flatten()),axis=1)
+    #     ys = np.stack((cy.flatten(),sII.flatten()),axis=1)
+    #     for i in range(len(xs)):
+    #         ax.plot(xs[i], ys[i], c, lw = 1, alpha=0.3)
+
+    return None
+
+
+# def plot_inv(sigI,sigII,eI,eII,opt=None,arrows=False,ax=None,carg=None):
+def plot_inv_nonorm(data={}, rheo_n='', opt=None, arrows=False, ax=None, carg=None):
+    '''
+    Plotting the yield curve in invariant coordinate
+    '''
+
+    sigI = data[rheo_n]['sigI']
+    sigII = data[rheo_n]['sigII']
+    eI = data['eI']
+    eII = data['eII']
+
+    if ax==None :
+        fig1=plt.figure()
+        ax = fig1.gca()
+        plt.grid()
+        plt.axis('equal')
+
+    if 'plot_inv' in data[rheo_n]:
+        if data[rheo_n]['plot_inv'] :
+            fac = -1
+        else:
+            fac = 1
+    else:
+        fac = 1
+
+
+    if carg != None :
+        ax.scatter(sigI.ravel(), fac*sigII.ravel(), carg, label=rheo_n)
+    else:
+        p = ax.plot(sigI.ravel(), fac*sigII.ravel(), '.', ms=1, label=rheo_n)
+        carg = p[0].get_color()
+
+    if arrows :
         qpfac=10
-        sI = np.array(sigI[::qpfac,::qpfac])
-        sII = fac*np.array(sigII[::qpfac,::qpfac])
-        kt = data[rheo_n]['kt']
-        cx = -0.5 * (1 - kt) * np.ones(np.shape(sI))
-        cy = 0 * np.ones(np.shape(sI))
-        xs = np.stack((cx.flatten(),sI.flatten()),axis=1)
-        ys = np.stack((cy.flatten(),sII.flatten()),axis=1)
-        for i in range(len(xs)):
-            ax.plot(xs[i], ys[i], c, lw = 1, alpha=0.3)
+        eu=np.hypot(eI[::qpfac,::qpfac],fac*eII[::qpfac,::qpfac])
+        ax.quiver(sigI[::qpfac,::qpfac],fac*sigII[::qpfac,::qpfac],eI[::qpfac,::qpfac]/eu,fac*eII[::qpfac,::qpfac]/eu, scale=10, color=carg)
+
+    if opt=='ellipse':
+        t=tnsFac
+        f=SEAICE_strength
+        f=1
+        elli=Ellipse(xy=((-f+t)/2.,0), width=(f+t)/e, height=(f+t), angle=-90,edgecolor='b', fc='None', lw=0.5)
+        ax.add_patch(elli)
+
+    # if data[rheo_n]['rheo_t'] in ['mceG','ell']:
+    #     if data[rheo_n]['rheo_t'] == 'mceG' : c = '-b'
+    #     if data[rheo_n]['rheo_t'] == 'ell'  :
+    #         if data[rheo_n]['e'] == data[rheo_n]['efr']:
+    #             c = '-r'
+    #         else:
+    #             c = '-b'
+    #     qpfac=10
+    #     sI = np.array(sigI[::qpfac,::qpfac])
+    #     sII = fac*np.array(sigII[::qpfac,::qpfac])
+    #     kt = data[rheo_n]['kt']
+    #     cx = -0.5 * (1 - kt) * np.ones(np.shape(sI))
+    #     cy = 0 * np.ones(np.shape(sI))
+    #     xs = np.stack((cx.flatten(),sI.flatten()),axis=1)
+    #     ys = np.stack((cy.flatten(),sII.flatten()),axis=1)
+    #     for i in range(len(xs)):
+    #         ax.plot(xs[i], ys[i], c, lw = 1, alpha=0.3)
 
     return None
 
