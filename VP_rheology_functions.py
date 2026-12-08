@@ -532,7 +532,7 @@ def mceG(data={}, rheo={}, rheo_n = ''):
 
     # compute the MC zeta
     delta_mc = np.maximum(eII + mu * e**2 * eI, small)
-    zeta_mc = (1. + kt) * mu * e**2 * press0 / (2. * delta_mc)
+    zeta_mc = (1. + kt) * mu   * e**2 * press0 / (2. * delta_mc)
 
     # compute the cap zeta
     delta_c = np.maximum(eII - mu_c * e**2 * eI ,small)
@@ -542,17 +542,19 @@ def mceG(data={}, rheo={}, rheo_n = ''):
     zeta_mc = np.minimum(zeta_mc,ZMAX)
     zeta_c  = np.minimum(zeta_c ,ZMAX)
 
-    press_mc = 0.5 * (1. - kt) * ( press0 * (1. - SEAICEpressReplFac) + SEAICEpressReplFac * zeta_mc * 2 * delta_mc / ( (1+kt) * mu   * e**2))
-    press_c =  0.5 * (1. - kt) * ( press0 * (1. - SEAICEpressReplFac) + SEAICEpressReplFac * zeta_c  * 2 * delta_c  / ( (1+kt) * mu_c * e**2))
+    press_mc = 0.5 * (1. - kt) * ( press0 * (1. - SEAICEpressReplFac) + SEAICEpressReplFac * zeta_mc * 2. * delta_mc / ( (1+kt) * mu   * e**2))
+    press_c =  0.5 * (1. - kt) * ( press0 * (1. - SEAICEpressReplFac) + SEAICEpressReplFac * zeta_c *  2. * delta_c  / ( (1+kt) * mu_c * e**2))
 
     # compute MC and cap eta
     eta_c  = zeta_c  / e**2
     eta_mc = zeta_mc / e**2
 
     # Choose between MC limbs and cap
-    eta = np.minimum(eta_mc, eta_c)
-    zeta = np.minimum(zeta_mc, zeta_c)
-    press = np.minimum(press_mc, press_c)
+
+    cond = eta_c > eta_mc
+    eta = np.where(cond, eta_mc, eta_c)
+    zeta = np.where(cond, zeta_mc, zeta_c)
+    press = np.where(cond, press_mc, press_c)
 
     # Choose between MC limbs and cap
     # eta = eta_mc #np.minimum(eta_mc, eta_c)
